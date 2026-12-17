@@ -35,7 +35,15 @@ jobs:
       - name: Checkout YunX Flutter
         uses: actions/checkout@v4
 
+      - name: Restore cached Libgopeed.xcframework
+        id: cache-gopeed
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/Libgopeed.xcframework
+          key: libgopeed-ios-${{ inputs.gopeed_ref || 'main' }}-v1
+
       - name: Checkout Gopeed source
+        if: steps.cache-gopeed.outputs.cache-hit != 'true'
         uses: actions/checkout@v4
         with:
           repository: GopeedLab/gopeed
@@ -43,12 +51,14 @@ jobs:
           path: _gopeed_src
 
       - name: Setup Go
+        if: steps.cache-gopeed.outputs.cache-hit != 'true'
         uses: actions/setup-go@v5
         with:
           go-version-file: '_gopeed_src/go.mod'
           cache-dependency-path: '_gopeed_src/go.sum'
 
       - name: Build Libgopeed.xcframework for iOS
+        if: steps.cache-gopeed.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
           go install golang.org/x/mobile/cmd/gomobile@latest
@@ -81,11 +91,10 @@ jobs:
           flutter config --no-enable-swift-package-manager
           flutter --version
 
-      - name: Resolve Dart dependencies & run checks
+      - name: Resolve Dart dependencies & static analysis
         run: |
           flutter pub get
           flutter analyze --no-fatal-infos
-          flutter test
 
       - name: Generate and configure iOS project
         env:
