@@ -37,7 +37,7 @@ import re
 
 pbx = Path("ios/Runner.xcodeproj/project.pbxproj")
 text = pbx.read_text(encoding="utf-8")
-text = re.sub(r"IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;", "IPHONEOS_DEPLOYMENT_TARGET = 14.0;", text)
+text = re.sub(r"IPHONEOS_DEPLOYMENT_TARGET = [0-9.]+;", "IPHONEOS_DEPLOYMENT_TARGET = 15.0;", text)
 text = text.replace("PRODUCT_BUNDLE_IDENTIFIER = com.yunx.yunx;", "PRODUCT_BUNDLE_IDENTIFIER = com.yunx.flutter;")
 pbx.write_text(text, encoding="utf-8")
 print("Updated project.pbxproj")

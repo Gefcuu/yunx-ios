@@ -9,7 +9,7 @@ Pod::Spec.new do |s|
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*.swift'
   s.dependency       'Flutter'
-  s.platform         = :ios, '14.0'
+  s.platform         = :ios, '15.0'
   s.swift_version    = '5.0'
   s.static_framework = true
   s.vendored_frameworks = 'Libgopeed.xcframework'

@@ -37,7 +37,7 @@ jobs:
 
       - name: Restore cached Libgopeed.xcframework
         id: cache-gopeed
-        uses: actions/cache@v4
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/Libgopeed.xcframework
           key: libgopeed-ios-${{ inputs.gopeed_ref || 'main' }}-v1
@@ -78,6 +78,13 @@ jobs:
 
           rm -rf _gopeed_src
           ls -la "${{ runner.temp }}/Libgopeed.xcframework"
+
+      - name: Save Libgopeed.xcframework cache
+        if: steps.cache-gopeed.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/Libgopeed.xcframework
+          key: libgopeed-ios-${{ inputs.gopeed_ref || 'main' }}-v1
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
