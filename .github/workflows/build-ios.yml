@@ -1,0 +1,145 @@
+name: Build iOS IPA (Unsigned)
+
+on:
+  push:
+    branches:
+      - flutter
+      - main
+      - master
+  workflow_dispatch:
+    inputs:
+      gopeed_ref:
+        description: 'Gopeed 仓库分支或标签（默认 main）'
+        required: false
+        default: 'main'
+        type: string
+      publish_release:
+        description: '同时发布到 GitHub Release'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+env:
+  FLUTTER_VERSION: '3.50.0'
+
+jobs:
+  build-ios:
+    name: Build iOS Unsigned IPA (arm64)
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout YunX Flutter
+        uses: actions/checkout@v4
+
+      - name: Checkout Gopeed source
+        uses: actions/checkout@v4
+        with:
+          repository: GopeedLab/gopeed
+          ref: ${{ inputs.gopeed_ref || 'main' }}
+          path: _gopeed_src
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: '_gopeed_src/go.mod'
+          cache-dependency-path: '_gopeed_src/go.sum'
+
+      - name: Build Libgopeed.xcframework for iOS
+        run: |
+          set -euo pipefail
+          go install golang.org/x/mobile/cmd/gomobile@latest
+          go install golang.org/x/mobile/cmd/gobind@latest
+          export PATH="$(go env GOPATH)/bin:$PATH"
+
+          pushd _gopeed_src
+          go get golang.org/x/mobile/bind
+          gomobile init
+          gomobile bind \
+            -tags nosqlite \
+            -ldflags="-w -s -checklinkname=0" \
+            -o "${{ runner.temp }}/Libgopeed.xcframework" \
+            -target=ios \
+            github.com/GopeedLab/gopeed/bind/mobile
+          popd
+
+          rm -rf _gopeed_src
+          ls -la "${{ runner.temp }}/Libgopeed.xcframework"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Configure Flutter (use CocoaPods for iOS)
+        run: |
+          flutter config --no-enable-swift-package-manager
+          flutter --version
+
+      - name: Resolve Dart dependencies & run checks
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Generate and configure iOS project
+        env:
+          GOPEED_XCFRAMEWORK_PATH: ${{ runner.temp }}/Libgopeed.xcframework
+        run: |
+          sed -i '' 's/\r$//' ios_port/setup_ios.sh
+          chmod +x ios_port/setup_ios.sh
+          bash ios_port/setup_ios.sh
+
+      - name: Install CocoaPods dependencies
+        run: |
+          flutter pub get
+          cd ios
+          pod install --repo-update
+
+      - name: Build iOS Release (No Codesign)
+        run: |
+          flutter build ios \
+            --release \
+            --no-codesign \
+            --build-name=1.0.0 \
+            --build-number=1
+
+      - name: Package Unsigned IPA
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ios/iphoneos/Runner.app"
+          test -d "$APP_PATH" || { echo "::error::Runner.app not found at $APP_PATH"; exit 1; }
+
+          rm -rf Payload dist
+          mkdir -p Payload dist
+          cp -R "$APP_PATH" Payload/Runner.app
+          rm -rf Payload/Runner.app/_CodeSignature
+
+          zip -r -y dist/YunX-iOS-1.0.0-unsigned.ipa Payload/Runner.app
+          ls -lh dist/YunX-iOS-1.0.0-unsigned.ipa
+
+      - name: Upload IPA Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YunX-iOS-1.0.0-unsigned-ipa
+          path: dist/YunX-iOS-1.0.0-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release (Optional)
+        if: inputs.publish_release == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          TAG="ios-$(date -u +%Y%m%d-%H%M%S)"
+          gh release create "$TAG" \
+            dist/YunX-iOS-1.0.0-unsigned.ipa \
+            --prerelease \
+            --title "YunX iOS $TAG (Unsigned IPA)" \
+            --notes "云析 YunX iOS 18 未签名安装包（基于 CYQawa/yunx_flutter 移植，需自签安装）。"
