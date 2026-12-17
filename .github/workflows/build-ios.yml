@@ -28,7 +28,7 @@ env:
 jobs:
   build-ios:
     name: Build iOS Unsigned IPA (arm64)
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     timeout-minutes: 45
 
     steps:
