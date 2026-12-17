@@ -225,7 +225,7 @@ class _SettingsPageState extends State<SettingsPage> {
         _Item(
           icon: Icons.code,
           title: 'GitHub 仓库',
-          onTap: () => openExternalUrl('https://github.com/CYQawa/YunX'),
+          onTap: () => openExternalUrl('https://github.com/cfbrgb/yunx-ios'),
         ),
       ]),
     ];

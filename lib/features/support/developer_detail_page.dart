@@ -8,6 +8,7 @@
 
 import 'dart:math' as math;
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_shapes.dart';
@@ -42,10 +43,26 @@ class _DeveloperDetailPageState extends State<DeveloperDetailPage> {
   Future<void> _saveToGallery() async {
     if (_saving) return;
     setState(() => _saving = true);
-    final result = await widget.gallerySaver.saveImageFromUrl(
-      url: widget.developer.qrImage,
-      developerName: widget.developer.displayName,
-    );
+    final qrSource = widget.developer.qrImage;
+    final GallerySaveResult result;
+    if (qrSource.startsWith('asset:')) {
+      try {
+        final assetPath = qrSource.substring('asset:'.length);
+        final data = await rootBundle.load(assetPath);
+        result = await widget.gallerySaver.saveImageBytes(
+          bytes: data.buffer.asUint8List(),
+          developerName: widget.developer.displayName,
+          sourceUrl: assetPath,
+        );
+      } catch (error) {
+        result = GallerySaveResult.failed('读取赞赏码失败：$error');
+      }
+    } else {
+      result = await widget.gallerySaver.saveImageFromUrl(
+        url: qrSource,
+        developerName: widget.developer.displayName,
+      );
+    }
     if (!mounted) return;
     setState(() => _saving = false);
     switch (result.status) {
@@ -64,9 +81,10 @@ class _DeveloperDetailPageState extends State<DeveloperDetailPage> {
   @override
   Widget build(BuildContext context) {
     final developer = widget.developer;
+    final platform = Theme.of(context).platform;
     final gallerySupported =
         widget.gallerySupported ??
-        Theme.of(context).platform == TargetPlatform.android;
+        (platform == TargetPlatform.android || platform == TargetPlatform.iOS);
     return Scaffold(
       appBar: AppBar(title: const Text('开发者详情')),
       body: ListView(
@@ -262,6 +280,14 @@ class _QrImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (url.startsWith('asset:')) {
+      return Image.asset(
+        url.substring('asset:'.length),
+        fit: BoxFit.contain,
+        width: double.infinity,
+        height: double.infinity,
+      );
+    }
     return Image.network(
       url,
       fit: BoxFit.contain,

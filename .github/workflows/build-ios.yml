@@ -147,15 +147,28 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release (Optional)
-        if: inputs.publish_release == true
+      - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          TAG="ios-$(date -u +%Y%m%d-%H%M%S)"
+          TAG="v1.0.0-ios"
+          gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
+          cat <<'EOF' > "${{ runner.temp }}/release-notes.md"
+          ## 云析 YunX iOS 18 未签名安装包
+
+          基于官方 Flutter 重写工程 `CYQawa/yunx_flutter` 移植适配至 iOS（支持 iOS 15.0+ / iOS 18 真机自签安装）。
+
+          ### 安装包说明
+          - **文件名**：`YunX-iOS-1.0.0-unsigned.ipa`（未签名，请使用自签工具签名后安装）
+          - **开发者 / 维护者**：Like（[github.com/cfbrgb/yunx-ios](https://github.com/cfbrgb/yunx-ios)）
+          - **Bundle ID**：`com.yunx.flutter`
+          - **内置引擎**：Gopeed iOS 下载内核 (`Libgopeed`) + `media_kit` / `libmpv` 在线播放器 + `WKWebView` 网页登录
+          - **下载文件位置**：系统「文件」App → 我的 iPhone → 云析 → Downloads
+
+          > 开源协议：GNU AGPL-3.0（沿用上游 `CYQawa/yunx_flutter`）
+          EOF
           gh release create "$TAG" \
             dist/YunX-iOS-1.0.0-unsigned.ipa \
-            --prerelease \
-            --title "YunX iOS $TAG (Unsigned IPA)" \
-            --notes "云析 YunX iOS 18 未签名安装包（基于 CYQawa/yunx_flutter 移植，需自签安装）。"
+            --title "YunX iOS v1.0.0 (Unsigned IPA)" \
+            --notes-file "${{ runner.temp }}/release-notes.md"

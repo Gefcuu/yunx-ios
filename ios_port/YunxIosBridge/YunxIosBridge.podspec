@@ -3,9 +3,9 @@ Pod::Spec.new do |s|
   s.version          = '1.0.0'
   s.summary          = 'Native iOS bridge and Gopeed kernel for YunX'
   s.description      = 'Provides MethodChannel bridges (Gopeed, WKWebView cookies, file sharing, photo saving, deep links) for YunX on iOS.'
-  s.homepage         = 'https://github.com/CYQawa/yunx_flutter'
+  s.homepage         = 'https://github.com/cfbrgb/yunx-ios'
   s.license          = { :type => 'AGPL-3.0' }
-  s.author           = { 'YunX' => 'https://github.com/CYQawa/yunx_flutter' }
+  s.author           = { 'Like' => 'https://github.com/cfbrgb/yunx-ios' }
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*.swift'
   s.dependency       'Flutter'

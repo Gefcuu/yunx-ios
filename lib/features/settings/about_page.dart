@@ -165,7 +165,7 @@ class AboutPage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            '本项目基于 GNU AGPL-3.0 协议开源',
+            '本项目基于 GNU AGPL-3.0 协议开源（iOS 版由 Like 基于上游 CYQawa/yunx_flutter 移植）',
             textAlign: TextAlign.center,
             style: theme.textTheme.labelSmall?.copyWith(
               color: scheme.onSurfaceVariant,
@@ -188,10 +188,11 @@ class AboutPage extends StatelessWidget {
           _ActionCard(
             icon: Icons.code,
             title: '开源仓库',
-            description: 'github.com/CYQawa/YunX',
+            description: 'github.com/cfbrgb/yunx-ios',
             trailing: Icon(Icons.open_in_new, size: 18, color: scheme.primary),
-            onTap: () =>
-                unawaited(openExternalUrl('https://github.com/CYQawa/YunX')),
+            onTap: () => unawaited(
+              openExternalUrl('https://github.com/cfbrgb/yunx-ios'),
+            ),
           ),
           const SizedBox(height: 8),
           Padding(

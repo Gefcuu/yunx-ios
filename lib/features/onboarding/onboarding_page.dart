@@ -20,7 +20,7 @@ import '../../data/settings/app_settings.dart';
 import '../../data/system/open_url.dart';
 import '../../data/system/permissions_client.dart';
 
-const String _githubRepo = 'https://github.com/CYQawa/YunX';
+const String _githubRepo = 'https://github.com/cfbrgb/yunx-ios';
 const String _qqGroup = '635207650';
 const String _qqGroupUrl =
     'mqqapi://card/show_pslcard?src_type=internal&version=1&uin=635207650&card_type=group&source=qrcode';
@@ -529,7 +529,7 @@ class _WelcomePage extends StatelessWidget {
                       ),
                     ),
                     Text(
-                      'github.com/CYQawa/YunX',
+                      'github.com/cfbrgb/yunx-ios',
                       style: theme.textTheme.bodySmall?.copyWith(
                         color: scheme.onSurfaceVariant,
                       ),
@@ -779,7 +779,7 @@ class _TermsPage extends StatelessWidget {
                 icon: Icons.code,
                 title: '开源协议',
                 paragraphs: const [
-                  '本项目基于 GNU AGPL-3.0 协议开源，源码公开于 github.com/CYQawa/YunX。',
+                  '本项目基于 GNU AGPL-3.0 协议开源，源码公开于 github.com/cfbrgb/yunx-ios。',
                 ],
               ),
               const SizedBox(height: 18),

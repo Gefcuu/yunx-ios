@@ -14,9 +14,9 @@ import '../../data/developer/developer_models.dart';
 
 /// 支持开发者页的列表状态。列表很小，不做分页。
 class DeveloperController extends ChangeNotifier {
-  DeveloperController({DeveloperApi? api}) : _api = api ?? DeveloperApi();
+  DeveloperController({DeveloperApi? api}) : _api = api;
 
-  final DeveloperApi _api;
+  final DeveloperApi? _api;
 
   List<Developer> _items = const [];
   bool _loading = false;
@@ -40,6 +40,14 @@ class DeveloperController extends ChangeNotifier {
 
   Future<void> _load({required bool force}) async {
     if (_loading || _refreshing) return;
+    final api = _api;
+    if (api == null) {
+      _items = developerFallback;
+      _usingFallback = false;
+      _error = null;
+      _notify();
+      return;
+    }
     if (force) {
       _refreshing = true;
     } else {
@@ -48,14 +56,12 @@ class DeveloperController extends ChangeNotifier {
     _error = null;
     _notify();
     try {
-      final items = await _api.fetchDevelopers(force: force);
+      final items = await api.fetchDevelopers(force: force);
       _items = items;
       _usingFallback = false;
       _error = null;
     } catch (error) {
       _error = _message(error);
-      // 首次请求就失败（没有上一次成功的缓存）时用内置列表兜底，
-      // 至少让用户能看到开发者信息与赞赏码。
       if (_items.isEmpty && developerFallback.isNotEmpty) {
         _items = developerFallback;
         _usingFallback = true;
