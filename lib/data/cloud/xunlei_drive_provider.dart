@@ -106,25 +106,28 @@ class XunleiDriveProvider extends DriveProvider {
     Future<T> Function(_XunleiCreds creds) call,
   ) async {
     if (account == null) {
-      return call(
-        _XunleiCreds(
-          account: Account(
-            id: '',
-            platform: 'xunlei',
-            nickname: '',
-            remark: '',
-            isPrimary: false,
-            kind: CredentialKind.token,
-            credential: const {},
-            status: AccountStatus.active,
-            updatedAt: DateTime.now(),
-          ),
-          accessToken: '',
-          deviceId: _guestDeviceId,
-          captchaToken: '',
-          userId: '',
+      final guestCreds = _XunleiCreds(
+        account: Account(
+          id: '',
+          platform: 'xunlei',
+          nickname: '',
+          remark: '',
+          isPrimary: false,
+          kind: CredentialKind.token,
+          credential: const {},
+          status: AccountStatus.active,
+          updatedAt: DateTime.now(),
         ),
+        accessToken: '',
+        deviceId: _guestDeviceId,
+        captchaToken: _captchas[''] ?? '',
+        userId: '',
       );
+      try {
+        return await call(guestCreds);
+      } finally {
+        await _persistCaptcha(guestCreds);
+      }
     }
     var creds = await _creds(account);
     try {

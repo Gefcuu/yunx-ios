@@ -390,6 +390,21 @@ class XunleiApi {
   /// 解析 JWT 的 sub（用户 ID）；失败返回空串。
   static String jwtSub(String token) => '${_jwtPayload(token)?['sub'] ?? ''}';
 
+  static bool _isWebJwt(String token) {
+    final payload = _jwtPayload(token);
+    if (payload == null) return false;
+    final candidates = [
+      payload['client_id'],
+      payload['cid'],
+      payload['aud'],
+      payload['azp'],
+    ];
+    for (final value in candidates) {
+      if ('$value' == XunleiWebCredential.clientId) return true;
+    }
+    return false;
+  }
+
   static Map<String, dynamic>? _jwtPayload(String token) {
     final parts = token.split('.');
     if (parts.length < 2) return null;
@@ -493,6 +508,42 @@ class XunleiApi {
     }
   }
 
+  /// 网页客户端（Xqp0kJBXWhwaTpB6）的 captcha/init，供网页登录 token 刷新验证码盾令牌。
+  Future<String?> refreshWebCaptcha({
+    required String deviceId,
+    required String action,
+    required String oldToken,
+  }) async {
+    try {
+      final json = await _postJson(
+        captchaInitUrl,
+        {
+          'client_id': XunleiWebCredential.clientId,
+          'action': action,
+          'device_id': deviceId,
+          'meta': {
+            'package_name': 'pan.xunlei.com',
+            'client_version': '1.45.0',
+          },
+          'captcha_token': oldToken,
+        },
+        headers: {
+          'User-Agent': XunleiWebCredential.desktopUserAgent,
+          'Accept': 'application/json;charset=UTF-8',
+          'Content-Type': 'application/json',
+          'Origin': webOrigin,
+          'Referer': '$webOrigin/',
+          'X-Client-Id': XunleiWebCredential.clientId,
+          'X-Device-Id': deviceId,
+        },
+      );
+      final token = _str(json['captcha_token']);
+      return token.isEmpty ? null : token;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<Map<String, dynamic>> _panCall({
     required String url,
     required String method,
@@ -505,7 +556,8 @@ class XunleiApi {
     bool allowCaptchaRefresh = true,
   }) async {
     var captcha = captchaToken;
-    for (var attempt = 0; attempt < 2; attempt++) {
+    var useWebClient = accessToken.isNotEmpty && _isWebJwt(accessToken);
+    for (var attempt = 0; attempt < 3; attempt++) {
       try {
         final response = await _dio.requestUri<dynamic>(
           Uri.parse(url),
@@ -513,7 +565,12 @@ class XunleiApi {
           options: Options(
             method: method,
             headers: {
-              'User-Agent': webUa,
+              'User-Agent': useWebClient
+                  ? XunleiWebCredential.desktopUserAgent
+                  : appUa,
+              'X-Client-Id': useWebClient
+                  ? XunleiWebCredential.clientId
+                  : appClientId,
               'X-Device-Id': deviceId,
               'X-Client-Version': '8.31.0.9726',
               'Content-Type': 'application/json',
@@ -536,15 +593,23 @@ class XunleiApi {
           throw const XunleiUnauthorizedException();
         }
         if (json.containsKey('error') && error.isNotEmpty) {
-          if (allowCaptchaRefresh &&
-              error == 'captcha_invalid' &&
-              attempt == 0) {
-            final refreshed = await refreshCaptcha(
-              deviceId: deviceId,
-              action: action,
-              oldToken: captcha,
-              userId: userId,
-            );
+          if (allowCaptchaRefresh && error == 'captcha_invalid' && attempt < 2) {
+            if (attempt == 1) {
+              // 若首次刷新后仍报 client_id 不匹配，自动切换 App/Web client_id 重试
+              useWebClient = !useWebClient;
+            }
+            final refreshed = useWebClient
+                ? await refreshWebCaptcha(
+                    deviceId: deviceId,
+                    action: action,
+                    oldToken: attempt == 1 ? '' : captcha,
+                  )
+                : await refreshCaptcha(
+                    deviceId: deviceId,
+                    action: action,
+                    oldToken: attempt == 1 ? '' : captcha,
+                    userId: userId,
+                  );
             if (refreshed != null) {
               captcha = refreshed;
               lastCaptchaToken = refreshed;
@@ -602,7 +667,7 @@ class XunleiApi {
       deviceId: deviceId,
       captchaToken: captchaToken,
       userId: userId,
-      allowCaptchaRefresh: accessToken.isNotEmpty,
+      allowCaptchaRefresh: true,
     );
     switch (_str(data['share_status'])) {
       case 'PASS_CODE_EMPTY':
@@ -648,7 +713,7 @@ class XunleiApi {
       deviceId: deviceId,
       captchaToken: captchaToken,
       userId: userId,
-      allowCaptchaRefresh: accessToken.isNotEmpty,
+      allowCaptchaRefresh: true,
     );
     return (_parseFiles(data['files']), _str(data['next_page_token']));
   }
