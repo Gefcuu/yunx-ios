@@ -14,9 +14,9 @@ import '../../data/developer/developer_models.dart';
 
 /// 支持开发者页的列表状态。列表很小，不做分页。
 class DeveloperController extends ChangeNotifier {
-  DeveloperController({DeveloperApi? api}) : _api = api;
+  DeveloperController({this.api});
 
-  final DeveloperApi? _api;
+  final DeveloperApi? api;
 
   List<Developer> _items = const [];
   bool _loading = false;
@@ -40,8 +40,8 @@ class DeveloperController extends ChangeNotifier {
 
   Future<void> _load({required bool force}) async {
     if (_loading || _refreshing) return;
-    final api = _api;
-    if (api == null) {
+    final client = api;
+    if (client == null) {
       _items = developerFallback;
       _usingFallback = false;
       _error = null;
@@ -56,7 +56,7 @@ class DeveloperController extends ChangeNotifier {
     _error = null;
     _notify();
     try {
-      final items = await api.fetchDevelopers(force: force);
+      final items = await client.fetchDevelopers(force: force);
       _items = items;
       _usingFallback = false;
       _error = null;

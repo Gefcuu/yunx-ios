@@ -44,7 +44,7 @@ class _DeveloperDetailPageState extends State<DeveloperDetailPage> {
     if (_saving) return;
     setState(() => _saving = true);
     final qrSource = widget.developer.qrImage;
-    final GallerySaveResult result;
+    GallerySaveResult result;
     if (qrSource.startsWith('asset:')) {
       try {
         final assetPath = qrSource.substring('asset:'.length);
