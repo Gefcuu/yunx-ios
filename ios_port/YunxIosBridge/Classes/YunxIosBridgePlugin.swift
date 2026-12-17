@@ -1,12 +1,14 @@
 import Flutter
 import Libgopeed
 import Photos
+import SafariServices
 import UIKit
 import WebKit
 
 @objc public class YunxIosBridgePlugin: NSObject, FlutterPlugin {
   private static var sharedInstance: YunxIosBridgePlugin?
 
+  private var channels: [FlutterMethodChannel] = []
   private var deepLinkChannel: FlutterMethodChannel?
   private var deepLinkReady = false
   private var pendingDeepLink: [String: String]?
@@ -79,6 +81,15 @@ import WebKit
       binaryMessenger: messenger
     )
     instance.deepLinkChannel = deepLinkChannel
+    instance.channels = [
+      gopeedChannel,
+      cookieChannel,
+      storageChannel,
+      systemChannel,
+      permissionChannel,
+      serviceChannel,
+      deepLinkChannel,
+    ]
     deepLinkChannel.setMethodCallHandler { call, result in
       switch call.method {
       case "ready":
@@ -395,13 +406,48 @@ import WebKit
     switch call.method {
     case "openUrl":
       let args = call.arguments as? [String: Any]
-      guard let urlString = args?["url"] as? String, let url = URL(string: urlString) else {
+      let raw = (args?["url"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+      guard let url = URL(string: raw) else {
         result(false)
         return
       }
       DispatchQueue.main.async {
-        UIApplication.shared.open(url, options: [:]) { opened in
-          result(opened)
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let activeScene = scenes.first(where: { $0.activationState == .foregroundActive }) ?? scenes.first
+        let openInSafariSheet = {
+          let scheme = url.scheme?.lowercased() ?? ""
+          if (scheme == "http" || scheme == "https"),
+             let presenter = Self.topViewController() {
+            let safari = SFSafariViewController(url: url)
+            presenter.present(safari, animated: true) {
+              result(true)
+            }
+          } else {
+            result(false)
+          }
+        }
+        if let scene = activeScene {
+          scene.open(url, options: nil) { opened in
+            if opened {
+              result(true)
+            } else {
+              UIApplication.shared.open(url, options: [:]) { appOpened in
+                if appOpened {
+                  result(true)
+                } else {
+                  openInSafariSheet()
+                }
+              }
+            }
+          }
+        } else {
+          UIApplication.shared.open(url, options: [:]) { opened in
+            if opened {
+              result(true)
+            } else {
+              openInSafariSheet()
+            }
+          }
         }
       }
     case "systemAccentColor":

@@ -13,6 +13,6 @@ Pod::Spec.new do |s|
   s.swift_version    = '5.0'
   s.static_framework = true
   s.vendored_frameworks = 'Libgopeed.xcframework'
-  s.frameworks       = 'UIKit', 'WebKit', 'Photos'
+  s.frameworks       = 'UIKit', 'WebKit', 'Photos', 'SafariServices'
   s.libraries        = 'resolv'
 end

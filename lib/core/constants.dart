@@ -15,10 +15,10 @@ class AppInfo {
   static const String displayName = '$name · $nameEn';
 
   /// versionName
-  static const String version = '1.0.0-beta';
+  static const String version = '1.0.1';
 
   /// versionCode
-  static const int buildNumber = 1;
+  static const int buildNumber = 2;
 
   static const String license = 'AGPL-3.0';
   static const String copyright = 'Copyright (C) 2026 CYQawa';

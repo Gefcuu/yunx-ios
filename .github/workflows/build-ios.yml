@@ -130,8 +130,8 @@ jobs:
           flutter build ios \
             --release \
             --no-codesign \
-            --build-name=1.0.0 \
-            --build-number=1
+            --build-name=1.0.1 \
+            --build-number=2
 
       - name: Package Unsigned IPA
         run: |
@@ -144,14 +144,14 @@ jobs:
           cp -R "$APP_PATH" Payload/Runner.app
           rm -rf Payload/Runner.app/_CodeSignature
 
-          zip -r -y dist/YunX-iOS-1.0.0-unsigned.ipa Payload/Runner.app
-          ls -lh dist/YunX-iOS-1.0.0-unsigned.ipa
+          zip -r -y dist/YunX-iOS-1.0.1-unsigned.ipa Payload/Runner.app
+          ls -lh dist/YunX-iOS-1.0.1-unsigned.ipa
 
       - name: Upload IPA Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: YunX-iOS-1.0.0-unsigned-ipa
-          path: dist/YunX-iOS-1.0.0-unsigned.ipa
+          name: YunX-iOS-1.0.1-unsigned-ipa
+          path: dist/YunX-iOS-1.0.1-unsigned.ipa
           if-no-files-found: error
           retention-days: 30
 
@@ -160,15 +160,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          TAG="v1.0.0-ios"
+          TAG="v1.0.1-ios"
           gh release delete "$TAG" --yes --cleanup-tag 2>/dev/null || true
           cat <<'EOF' > "${{ runner.temp }}/release-notes.md"
-          ## 云析 YunX iOS 18 未签名安装包
+          ## 云析 YunX iOS v1.0.1 未签名安装包
 
           基于官方 Flutter 重写工程 `CYQawa/yunx_flutter` 移植适配至 iOS（支持 iOS 15.0+ / iOS 18 真机自签安装）。
 
+          ### v1.0.1 更新内容
+          - 更换全新应用图标
+          - 修复设置页「GitHub 仓库」无法正常点击与跳转的问题（支持系统浏览器跳转与内置 Safari 兜底）
+          - 版本号升级至 `v1.0.1`
+
           ### 安装包说明
-          - **文件名**：`YunX-iOS-1.0.0-unsigned.ipa`（未签名，请使用自签工具签名后安装）
+          - **文件名**：`YunX-iOS-1.0.1-unsigned.ipa`（未签名，请使用自签工具签名后安装）
           - **开发者 / 维护者**：告白（[github.com/cfbrgb/yunx-ios](https://github.com/cfbrgb/yunx-ios)）
           - **发布日期**：2026-12-18
           - **Bundle ID**：`com.yunx.flutter`
@@ -178,6 +183,6 @@ jobs:
           > 开源协议：GNU AGPL-3.0（沿用上游 `CYQawa/yunx_flutter`）
           EOF
           gh release create "$TAG" \
-            dist/YunX-iOS-1.0.0-unsigned.ipa \
-            --title "YunX iOS v1.0.0 (Unsigned IPA)" \
+            dist/YunX-iOS-1.0.1-unsigned.ipa \
+            --title "YunX iOS v1.0.1 (Unsigned IPA)" \
             --notes-file "${{ runner.temp }}/release-notes.md"

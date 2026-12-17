@@ -224,7 +224,8 @@ class _SettingsPageState extends State<SettingsPage> {
         _Item(
           icon: Icons.code,
           title: 'GitHub 仓库',
-          onTap: () => openExternalUrl('https://github.com/cfbrgb/yunx-ios'),
+          subtitle: 'github.com/cfbrgb/yunx-ios',
+          onTap: () => unawaited(_openGithubRepo()),
         ),
       ]),
     ];
@@ -233,7 +234,7 @@ class _SettingsPageState extends State<SettingsPage> {
       slivers: [
         buildTopBar(tab: MainTab.settings),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 48),
           sliver: SliverList.list(
             children: [
               for (final group in groups) ...[
@@ -259,6 +260,15 @@ class _SettingsPageState extends State<SettingsPage> {
   AuthBackupService? get _backup {
     final repository = widget.repository;
     return repository == null ? null : AuthBackupService(repository);
+  }
+
+  Future<void> _openGithubRepo() async {
+    const repoUrl = 'https://github.com/cfbrgb/yunx-ios';
+    final opened = await openExternalUrl(repoUrl);
+    if (opened || !mounted) return;
+    await Clipboard.setData(const ClipboardData(text: repoUrl));
+    if (!mounted) return;
+    showYunxSnackBar(context, '未能直接跳转，已复制仓库地址：$repoUrl');
   }
 
   Future<void> _showHiddenDebugDialog() async {
@@ -572,7 +582,10 @@ class _GroupCard extends StatelessWidget {
                     group.items[i].openPage!(context, () => action()),
               )
             else
-              _ItemTile(item: group.items[i]),
+              Material(
+                type: MaterialType.transparency,
+                child: _ItemTile(item: group.items[i]),
+              ),
             if (i != group.items.length - 1)
               Divider(
                 height: 1,
