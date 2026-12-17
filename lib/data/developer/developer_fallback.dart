@@ -15,8 +15,8 @@ import 'developer_models.dart';
 /// 接口恢复后仍以在线数据为准；这里只在首次请求失败且没有任何缓存时兜底。
 const List<Developer> developerFallback = [
   Developer(
-    id: 'dev_like_ios',
-    name: 'Like',
+    id: 'dev_gaobai_ios',
+    name: '告白',
     bio: '云析 iOS 端开发者与维护者（GitHub: cfbrgb）',
     avatarUrl: 'https://avatars.githubusercontent.com/u/97783266?v=4',
     qrImage: 'asset:assets/support/like_qr.jpg',

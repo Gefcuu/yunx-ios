@@ -28,35 +28,42 @@ class RemoteImage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    Widget image = Image.network(
-      url,
-      width: width,
-      height: height,
-      fit: fit,
-      errorBuilder: (context, error, stack) => ColoredBox(
-        color: scheme.surfaceContainerHighest,
-        child: Center(
-          child: Icon(
-            Icons.broken_image_outlined,
-            color: scheme.onSurfaceVariant,
-            size: 22,
-          ),
-        ),
-      ),
-      loadingBuilder: (context, child, progress) {
-        if (progress == null) return child;
-        return ColoredBox(
-          color: scheme.surfaceContainerHighest,
-          child: const Center(
-            child: SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
+    Widget image = url.startsWith('asset:')
+        ? Image.asset(
+            url.substring('asset:'.length),
+            width: width,
+            height: height,
+            fit: fit,
+          )
+        : Image.network(
+            url,
+            width: width,
+            height: height,
+            fit: fit,
+            errorBuilder: (context, error, stack) => ColoredBox(
+              color: scheme.surfaceContainerHighest,
+              child: Center(
+                child: Icon(
+                  Icons.broken_image_outlined,
+                  color: scheme.onSurfaceVariant,
+                  size: 22,
+                ),
+              ),
             ),
-          ),
-        );
-      },
-    );
+            loadingBuilder: (context, child, progress) {
+              if (progress == null) return child;
+              return ColoredBox(
+                color: scheme.surfaceContainerHighest,
+                child: const Center(
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  ),
+                ),
+              );
+            },
+          );
     if (borderRadius != null) {
       image = ClipRRect(borderRadius: borderRadius!, child: image);
     }

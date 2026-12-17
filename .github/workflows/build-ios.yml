@@ -44,7 +44,7 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/Libgopeed.xcframework
-          key: libgopeed-ios-${{ inputs.gopeed_ref || 'main' }}-v1
+          key: libgopeed-ios-${{ inputs.gopeed_ref || 'main' }}-v2
 
       - name: Checkout Gopeed source
         if: steps.cache-gopeed.outputs.cache-hit != 'true'
@@ -70,6 +70,10 @@ jobs:
           export PATH="$(go env GOPATH)/bin:$PATH"
 
           pushd _gopeed_src
+          # Disable NativeMode so rest.Start honors apiEnable/address/apiToken from Flutter JSON config
+          # and binds the local 127.0.0.1 HTTP REST server immediately instead of returning port 0.
+          sed -i '' 's/config\.NativeMode = true/config.NativeMode = false/' bind/mobile/main.go
+          grep -n "NativeMode" bind/mobile/main.go
           go get golang.org/x/mobile/bind
           gomobile init
           gomobile bind \
@@ -88,7 +92,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/Libgopeed.xcframework
-          key: libgopeed-ios-${{ inputs.gopeed_ref || 'main' }}-v1
+          key: libgopeed-ios-${{ inputs.gopeed_ref || 'main' }}-v2
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -165,7 +169,8 @@ jobs:
 
           ### 安装包说明
           - **文件名**：`YunX-iOS-1.0.0-unsigned.ipa`（未签名，请使用自签工具签名后安装）
-          - **开发者 / 维护者**：Like（[github.com/cfbrgb/yunx-ios](https://github.com/cfbrgb/yunx-ios)）
+          - **开发者 / 维护者**：告白（[github.com/cfbrgb/yunx-ios](https://github.com/cfbrgb/yunx-ios)）
+          - **发布日期**：2026-12-18
           - **Bundle ID**：`com.yunx.flutter`
           - **内置引擎**：Gopeed iOS 下载内核 (`Libgopeed`) + `media_kit` / `libmpv` 在线播放器 + `WKWebView` 网页登录
           - **下载文件位置**：系统「文件」App → 我的 iPhone → 云析 → Downloads

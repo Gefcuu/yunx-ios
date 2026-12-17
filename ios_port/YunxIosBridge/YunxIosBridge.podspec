@@ -5,7 +5,7 @@ Pod::Spec.new do |s|
   s.description      = 'Provides MethodChannel bridges (Gopeed, WKWebView cookies, file sharing, photo saving, deep links) for YunX on iOS.'
   s.homepage         = 'https://github.com/cfbrgb/yunx-ios'
   s.license          = { :type => 'AGPL-3.0' }
-  s.author           = { 'Like' => 'https://github.com/cfbrgb/yunx-ios' }
+  s.author           = { '告白' => 'https://github.com/cfbrgb/yunx-ios' }
   s.source           = { :path => '.' }
   s.source_files     = 'Classes/**/*.swift'
   s.dependency       'Flutter'

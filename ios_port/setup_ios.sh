@@ -109,13 +109,11 @@ pb "Add :CFBundleURLTypes:0:CFBundleURLName string com.yunx.flutter"
 pb "Add :CFBundleURLTypes:0:CFBundleURLSchemes array"
 pb "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string yunx"
 
-# Query schemes for opening external links / QQ group
+# Query schemes for opening external links
 pb "Delete :LSApplicationQueriesSchemes" 2>/dev/null || true
 pb "Add :LSApplicationQueriesSchemes array"
 pb "Add :LSApplicationQueriesSchemes:0 string http"
 pb "Add :LSApplicationQueriesSchemes:1 string https"
-pb "Add :LSApplicationQueriesSchemes:2 string mqqopensdkapi"
-pb "Add :LSApplicationQueriesSchemes:3 string mqqapi"
 
 echo "==> [6/6] Generating iOS AppIcon assets from assets/icon/app_icon.png..."
 SRC_ICON="assets/icon/app_icon.png"

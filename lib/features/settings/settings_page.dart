@@ -221,7 +221,6 @@ class _SettingsPageState extends State<SettingsPage> {
           subtitle: '参与云析开发的小伙伴',
           openPage: (context, close) => SupportDevelopersPage(onClose: close),
         ),
-        _Item(icon: Icons.forum_outlined, title: 'QQ 交流群', value: '635207650'),
         _Item(
           icon: Icons.code,
           title: 'GitHub 仓库',

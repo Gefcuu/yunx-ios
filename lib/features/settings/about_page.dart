@@ -165,7 +165,7 @@ class AboutPage extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           Text(
-            '本项目基于 GNU AGPL-3.0 协议开源（iOS 版由 Like 基于上游 CYQawa/yunx_flutter 移植）',
+            '本项目基于 GNU AGPL-3.0 协议开源（iOS 版由 告白 基于上游 CYQawa/yunx_flutter 移植）',
             textAlign: TextAlign.center,
             style: theme.textTheme.labelSmall?.copyWith(
               color: scheme.onSurfaceVariant,

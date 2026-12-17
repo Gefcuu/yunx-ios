@@ -11,18 +11,18 @@ import 'package:flutter/widgets.dart';
 import '../../data/announcement/announcement_api.dart';
 import '../../data/announcement/announcement_models.dart';
 import '../../data/announcement/announcement_read_store.dart';
+import '../../data/announcement/local_announcements.dart';
 import '../../data/db/app_database.dart';
 
 /// 公告列表、详情缓存、未读记录和启动弹窗的唯一状态源。
 class AnnouncementController extends ChangeNotifier {
   AnnouncementController({
     required AppDatabase database,
-    AnnouncementApi? api,
+    this.api,
     AnnouncementReadStore? readStore,
-  }) : _api = api ?? AnnouncementApi(),
-       _readStore = readStore ?? AnnouncementReadStore(database);
+  }) : _readStore = readStore ?? AnnouncementReadStore(database);
 
-  final AnnouncementApi _api;
+  final AnnouncementApi? api;
   final AnnouncementReadStore _readStore;
 
   bool _disposed = false;
@@ -81,11 +81,25 @@ class AnnouncementController extends ChangeNotifier {
 
   Future<void> refresh() async {
     if (_refreshing) return;
+    final client = api;
+    if (client == null) {
+      _items
+        ..clear()
+        ..addAll(localAnnouncements);
+      _page = 1;
+      _hasMore = false;
+      _detailCache.clear();
+      _loading = false;
+      _error = null;
+      _popup = null;
+      _notify();
+      return;
+    }
     _refreshing = true;
     _error = null;
     _notify();
     try {
-      final page = await _api.fetchPage(page: 1);
+      final page = await client.fetchPage(page: 1);
       _items
         ..clear()
         ..addAll(page.list);
@@ -104,11 +118,12 @@ class AnnouncementController extends ChangeNotifier {
   }
 
   Future<void> loadMore() async {
-    if (_loadingMore || !_hasMore) return;
+    final client = api;
+    if (client == null || _loadingMore || !_hasMore) return;
     _loadingMore = true;
     _notify();
     try {
-      final page = await _api.fetchPage(page: _page + 1);
+      final page = await client.fetchPage(page: _page + 1);
       final known = _items.map((item) => item.id).toSet();
       for (final item in page.list) {
         if (item.id.isNotEmpty && known.add(item.id)) _items.add(item);
@@ -126,7 +141,16 @@ class AnnouncementController extends ChangeNotifier {
   Future<Announcement> loadDetail(String id) async {
     final cached = _detailCache[id];
     if (cached != null) return cached;
-    final detail = await _api.fetchDetail(id);
+    final client = api;
+    final Announcement detail;
+    if (client == null) {
+      detail = localAnnouncements.firstWhere(
+        (item) => item.id == id,
+        orElse: () => throw const AnnouncementException('公告不存在'),
+      );
+    } else {
+      detail = await client.fetchDetail(id);
+    }
     _detailCache[id] = detail;
     _replaceItem(detail);
     await _markReadInternal(id);
@@ -135,7 +159,16 @@ class AnnouncementController extends ChangeNotifier {
   }
 
   Future<Announcement> refreshDetail(String id) async {
-    final detail = await _api.fetchDetail(id);
+    final client = api;
+    final Announcement detail;
+    if (client == null) {
+      detail = localAnnouncements.firstWhere(
+        (item) => item.id == id,
+        orElse: () => throw const AnnouncementException('公告不存在'),
+      );
+    } else {
+      detail = await client.fetchDetail(id);
+    }
     _detailCache[id] = detail;
     _replaceItem(detail);
     await _markReadInternal(id);
@@ -167,8 +200,19 @@ class AnnouncementController extends ChangeNotifier {
   }
 
   Future<void> _checkStartup() async {
+    final client = api;
+    if (client == null) {
+      if (_items.isEmpty) {
+        _items.addAll(localAnnouncements);
+        _page = 1;
+        _hasMore = false;
+      }
+      _popup = _pickPopup(_items);
+      _notify();
+      return;
+    }
     try {
-      final page = await _api.fetchPage(page: 1);
+      final page = await client.fetchPage(page: 1);
       if (_items.isEmpty) {
         _items.addAll(page.list);
         _page = page.page <= 0 ? 1 : page.page;
@@ -198,11 +242,23 @@ class AnnouncementController extends ChangeNotifier {
   }
 
   Future<void> _loadFirstPage() async {
+    final client = api;
+    if (client == null) {
+      _items
+        ..clear()
+        ..addAll(localAnnouncements);
+      _page = 1;
+      _hasMore = false;
+      _loading = false;
+      _error = null;
+      _notify();
+      return;
+    }
     _loading = true;
     _error = null;
     _notify();
     try {
-      final page = await _api.fetchPage(page: 1);
+      final page = await client.fetchPage(page: 1);
       _items
         ..clear()
         ..addAll(page.list);

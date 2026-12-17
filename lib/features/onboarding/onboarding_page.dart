@@ -9,7 +9,6 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme/app_shapes.dart';
@@ -21,9 +20,6 @@ import '../../data/system/open_url.dart';
 import '../../data/system/permissions_client.dart';
 
 const String _githubRepo = 'https://github.com/cfbrgb/yunx-ios';
-const String _qqGroup = '635207650';
-const String _qqGroupUrl =
-    'mqqapi://card/show_pslcard?src_type=internal&version=1&uin=635207650&card_type=group&source=qrcode';
 
 /// 首次启动的三页欢迎页：欢迎 / 协议 / 权限。
 ///
@@ -176,15 +172,6 @@ class _OnboardingPageState extends State<OnboardingPage>
     unawaited(openExternalUrl(_githubRepo));
   }
 
-  Future<void> _openQq() async {
-    final opened = await openExternalUrl(_qqGroupUrl);
-    if (opened) return;
-    await Clipboard.setData(const ClipboardData(text: _qqGroup));
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('未安装 QQ，群号已复制：$_qqGroup')));
-  }
-
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.sizeOf(context);
@@ -232,10 +219,7 @@ class _OnboardingPageState extends State<OnboardingPage>
               controller: _controller,
               onPageChanged: (value) => setState(() => _page = value),
               children: [
-                _WelcomePage(
-                  onGithub: _openGithub,
-                  onQq: () => unawaited(_openQq()),
-                ),
+                _WelcomePage(onGithub: _openGithub),
                 const _TermsPage(),
                 _setupPage(snapshot),
               ],
@@ -359,11 +343,7 @@ class _OnboardingPageState extends State<OnboardingPage>
 
   Widget _pageContent(PermissionSnapshot? snapshot) {
     return switch (_page) {
-      0 => _WelcomePage(
-        desktop: true,
-        onGithub: _openGithub,
-        onQq: () => unawaited(_openQq()),
-      ),
+      0 => _WelcomePage(desktop: true, onGithub: _openGithub),
       1 => const _TermsPage(desktop: true),
       _ => _setupPage(snapshot, desktop: true),
     };
@@ -484,14 +464,9 @@ class _BlobPainter extends CustomPainter {
 }
 
 class _WelcomePage extends StatelessWidget {
-  const _WelcomePage({
-    required this.onGithub,
-    required this.onQq,
-    this.desktop = false,
-  });
+  const _WelcomePage({required this.onGithub, this.desktop = false});
 
   final VoidCallback onGithub;
-  final VoidCallback onQq;
   final bool desktop;
 
   @override
@@ -539,44 +514,6 @@ class _WelcomePage extends StatelessWidget {
               ),
               Icon(Icons.open_in_new, size: 18, color: scheme.outline),
             ],
-          ),
-        ),
-      ),
-    );
-    final qq = Align(
-      alignment: desktop ? Alignment.centerLeft : Alignment.center,
-      child: Card(
-        margin: EdgeInsets.zero,
-        color: scheme.primaryContainer,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onQq,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  Icons.groups_outlined,
-                  size: 16,
-                  color: scheme.onPrimaryContainer,
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'QQ 群 $_qqGroup',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: scheme.onPrimaryContainer,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Icon(
-                  Icons.open_in_new,
-                  size: 14,
-                  color: scheme.onPrimaryContainer,
-                ),
-              ],
-            ),
           ),
         ),
       ),
@@ -654,8 +591,6 @@ class _WelcomePage extends StatelessWidget {
       ),
       const SizedBox(height: 30),
       github,
-      const SizedBox(height: 12),
-      qq,
       const SizedBox(height: 12),
     ];
 
