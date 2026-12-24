@@ -13,7 +13,6 @@ import 'dart:io';
 
 import '../auth/account_repository.dart';
 import '../backup/auth_backup_crypto.dart';
-import '../backup/auth_backup_exception.dart';
 import '../backup/auth_backup_service.dart';
 import '../settings/app_settings.dart';
 

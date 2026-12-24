@@ -193,19 +193,20 @@ class _SettingsPageState extends State<SettingsPage> {
           onTap: _importAuth,
         ),
       ]),
-      _Group('云同步', [
-        _Item(
-          icon: Icons.cloud_sync_outlined,
-          title: 'WebDAV 同步',
-          subtitle: _webdavSubtitle(settings),
-          openPage: (context, close) => WebDavSyncPage(
-            repository: widget.repository,
-            settings: settings ?? AppSettingsScope.of(context),
-            onSynced: widget.onAuthImported,
-            onClose: close,
+      if (widget.repository != null)
+        _Group('云同步', [
+          _Item(
+            icon: Icons.cloud_sync_outlined,
+            title: 'WebDAV 同步',
+            subtitle: _webdavSubtitle(settings),
+            openPage: (context, close) => WebDavSyncPage(
+              repository: widget.repository!,
+              settings: settings ?? AppSettingsScope.of(context),
+              onSynced: widget.onAuthImported,
+              onClose: close,
+            ),
           ),
-        ),
-      ]),
+        ]),
       if (!desktop && !AppPlatform.isIOS)
         _Group('链接唤起', [
           _Item(
