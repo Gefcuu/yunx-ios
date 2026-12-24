@@ -151,7 +151,7 @@ class _RootGate extends StatelessWidget {
             },
           );
         }
-        return AppShell(repository: repository);
+        return AppShell(repository: repository, settings: settings);
       },
     );
   }

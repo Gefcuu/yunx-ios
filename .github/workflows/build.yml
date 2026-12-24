@@ -187,9 +187,18 @@ jobs:
           TAG: ${{ needs.prepare.outputs.tag }}
         run: gh release upload "$TAG" dist/*.apk --clobber
 
+      - name: 上传 Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: YunX-android-unsigned-apk
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 30
+
   windows:
     name: Windows 应用
     needs: [quality, prepare]
+    if: inputs.release
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4

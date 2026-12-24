@@ -57,6 +57,13 @@ class AppSettings extends ChangeNotifier {
   static const driveOrderKey = 'drive_order';
   static const hideUnloggedDrivesKey = 'hide_unlogged_drives';
   static const ignoreSslCertKey = 'ignore_ssl_cert';
+  static const webdavSyncEnabledKey = 'webdav_sync_enabled';
+  static const webdavUrlKey = 'webdav_url';
+  static const webdavUsernameKey = 'webdav_username';
+  static const webdavPasswordKey = 'webdav_password';
+  static const webdavSyncPasswordKey = 'webdav_sync_password';
+  static const webdavLastSyncAtKey = 'webdav_last_sync_at';
+  static const webdavLastErrorKey = 'webdav_last_error';
 
   final AppDatabase _db;
 
@@ -79,6 +86,13 @@ class AppSettings extends ChangeNotifier {
   List<String> _driveOrder = const <String>[];
   bool _hideUnloggedDrives = false;
   bool _ignoreSslCert = false;
+  bool _webdavSyncEnabled = false;
+  String _webdavUrl = '';
+  String _webdavUsername = '';
+  String _webdavPassword = '';
+  String _webdavSyncPassword = '';
+  int _webdavLastSyncAt = 0;
+  String _webdavLastError = '';
   int _systemSeedColor = 0;
   bool _loaded = false;
 
@@ -101,6 +115,13 @@ class AppSettings extends ChangeNotifier {
   List<String> get driveOrder => _driveOrder;
   bool get hideUnloggedDrives => _hideUnloggedDrives;
   bool get ignoreSslCert => _ignoreSslCert;
+  bool get webdavSyncEnabled => _webdavSyncEnabled;
+  String get webdavUrl => _webdavUrl;
+  String get webdavUsername => _webdavUsername;
+  String get webdavPassword => _webdavPassword;
+  String get webdavSyncPassword => _webdavSyncPassword;
+  int get webdavLastSyncAt => _webdavLastSyncAt;
+  String get webdavLastError => _webdavLastError;
 
   int downloadThreadsFor(String platform) =>
       _platformDownloadThreads[platform] ?? _downloadThreads;
@@ -139,6 +160,14 @@ class AppSettings extends ChangeNotifier {
           .toList(growable: false);
       _hideUnloggedDrives = values[hideUnloggedDrivesKey] == 'true';
       _ignoreSslCert = values[ignoreSslCertKey] == 'true';
+      _webdavSyncEnabled = values[webdavSyncEnabledKey] == 'true';
+      _webdavUrl = values[webdavUrlKey] ?? '';
+      _webdavUsername = values[webdavUsernameKey] ?? '';
+      _webdavPassword = values[webdavPasswordKey] ?? '';
+      _webdavSyncPassword = values[webdavSyncPasswordKey] ?? '';
+      _webdavLastSyncAt =
+          int.tryParse(values[webdavLastSyncAtKey] ?? '') ?? 0;
+      _webdavLastError = values[webdavLastErrorKey] ?? '';
       final directoryName = values[downloadDirectoryNameKey] ?? '';
       _downloadDirectoryName = directoryName.isEmpty
           ? 'Download'
@@ -345,6 +374,57 @@ class AppSettings extends ChangeNotifier {
     _clipboardSuggestEnabled = value;
     notifyListeners();
     await _write(clipboardSuggestEnabledKey, value ? 'true' : 'false');
+  }
+
+  Future<void> setWebDavSyncEnabled(bool value) async {
+    if (_webdavSyncEnabled == value) return;
+    _webdavSyncEnabled = value;
+    notifyListeners();
+    await _write(webdavSyncEnabledKey, value ? 'true' : 'false');
+  }
+
+  Future<void> setWebDavUrl(String value) async {
+    final next = value.trim();
+    if (_webdavUrl == next) return;
+    _webdavUrl = next;
+    notifyListeners();
+    await _write(webdavUrlKey, next);
+  }
+
+  Future<void> setWebDavUsername(String value) async {
+    final next = value.trim();
+    if (_webdavUsername == next) return;
+    _webdavUsername = next;
+    notifyListeners();
+    await _write(webdavUsernameKey, next);
+  }
+
+  Future<void> setWebDavPassword(String value) async {
+    if (_webdavPassword == value) return;
+    _webdavPassword = value;
+    notifyListeners();
+    await _write(webdavPasswordKey, value);
+  }
+
+  Future<void> setWebDavSyncPassword(String value) async {
+    if (_webdavSyncPassword == value) return;
+    _webdavSyncPassword = value;
+    notifyListeners();
+    await _write(webdavSyncPasswordKey, value);
+  }
+
+  Future<void> setWebDavLastSyncAt(int value) async {
+    if (_webdavLastSyncAt == value) return;
+    _webdavLastSyncAt = value;
+    notifyListeners();
+    await _write(webdavLastSyncAtKey, '$value');
+  }
+
+  Future<void> setWebDavLastError(String value) async {
+    if (_webdavLastError == value) return;
+    _webdavLastError = value;
+    notifyListeners();
+    await _write(webdavLastErrorKey, value);
   }
 
   Future<void> _write(String key, String value) async {

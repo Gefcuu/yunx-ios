@@ -36,6 +36,7 @@ import 'download_threads_page.dart';
 import 'link_open_page.dart';
 import 'log_page.dart';
 import 'theme_page.dart';
+import 'webdav_sync_page.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({
@@ -190,6 +191,19 @@ class _SettingsPageState extends State<SettingsPage> {
           title: '导入认证信息',
           subtitle: '选择加密或明文的认证备份文件，恢复网盘与视频平台登录',
           onTap: _importAuth,
+        ),
+      ]),
+      _Group('云同步', [
+        _Item(
+          icon: Icons.cloud_sync_outlined,
+          title: 'WebDAV 同步',
+          subtitle: _webdavSubtitle(settings),
+          openPage: (context, close) => WebDavSyncPage(
+            repository: widget.repository,
+            settings: settings ?? AppSettingsScope.of(context),
+            onSynced: widget.onAuthImported,
+            onClose: close,
+          ),
         ),
       ]),
       if (!desktop && !AppPlatform.isIOS)
@@ -467,6 +481,17 @@ class _SettingsPageState extends State<SettingsPage> {
     } catch (error) {
       if (mounted) showYunxSnackBar(context, '无法打开日志文件夹：$error');
     }
+  }
+
+  String _webdavSubtitle(AppSettings? settings) {
+    if (settings == null) return '通过 WebDAV 在两台设备间同步账号';
+    if (!settings.webdavSyncEnabled) return '通过坚果云 / Nextcloud 等 WebDAV 同步账号';
+    if (settings.webdavUrl.trim().isEmpty) return '已开启自动同步，等待配置地址';
+    if (settings.webdavLastSyncAt <= 0) return '已开启 · 尚未同步';
+    final time = DateTime.fromMillisecondsSinceEpoch(settings.webdavLastSyncAt);
+    String two(int value) => value.toString().padLeft(2, '0');
+    return '已开启 · 上次 ${two(time.month)}-${two(time.day)} '
+        '${two(time.hour)}:${two(time.minute)}';
   }
 
   Future<void> _exportAuth() async {

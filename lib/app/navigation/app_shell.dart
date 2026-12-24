@@ -14,6 +14,8 @@ import '../../core/constants.dart';
 import '../../data/auth/account_repository.dart';
 import '../../data/auth/bookmark_repository.dart';
 import '../../data/auth/xunlei_token_service.dart';
+import '../../data/settings/app_settings.dart';
+import '../../data/sync/webdav_sync_controller.dart';
 import '../../data/system/deep_links.dart';
 import '../../features/announcements/announcement_controller.dart';
 import '../../features/announcements/announcement_detail_page.dart';
@@ -30,9 +32,17 @@ import 'tab_switcher.dart';
 ///
 /// 顶栏由各页面自己提供（需要随滚动收缩），这里只管导航和全局浮按钮。
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, required this.repository, this.deepLinks});
+  const AppShell({
+    super.key,
+    required this.repository,
+    this.settings,
+    this.deepLinks,
+  });
 
   final AccountRepository repository;
+
+  /// 全局设置；测试或旧调用可以不传，此时不启用 WebDAV 自动同步。
+  final AppSettings? settings;
 
   /// 测试可注入；正式启动使用全局 [DeepLinkService.instance]。
   final DeepLinkService? deepLinks;
@@ -71,6 +81,8 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     widget.repository,
   );
 
+  WebDavSyncController? _syncController;
+
   late final AnnouncementController _announcements = AnnouncementController(
     database: widget.repository.database,
   );
@@ -87,6 +99,16 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     unawaited(_announcements.start());
     unawaited(_deepLinks.start());
     _deepLinkSubscription = _deepLinks.links.listen(_onIncomingLink);
+    final settings = widget.settings;
+    if (settings != null) {
+      _syncController = WebDavSyncController(
+        repository: widget.repository,
+        settings: settings,
+        onSynced: () {
+          _driveRefresh.value++;
+        },
+      )..start();
+    }
   }
 
   @override
@@ -94,6 +116,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     _announcements.removeListener(_onAnnouncementsChanged);
     _announcements.dispose();
+    _syncController?.dispose();
     _deepLinkSubscription?.cancel();
     _incomingLinks.dispose();
     _driveRefresh.dispose();
@@ -139,6 +162,7 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
     // 未临期不会发请求；失败不打扰用户，真正用到时再提示重新登录。
     if (state == AppLifecycleState.resumed) {
       unawaited(_xunleiTokens.refreshExpiring());
+      _syncController?.onForeground();
     }
   }
 
